@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b0b0d">
+<title>Bateria da Eloah</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+  :root{
+    --bg:#0b0b0d;
+    --panel:#1c1414;
+    --panel2:#2a1a1a;
+    --accent:#e2241c;
+    --ok:#4caf7d;
+    --warn:#e6b84c;
+    --text:#f5efef;
+    --muted:#9a8a8a;
+    --c-chimbal:#ffd23f;
+    --c-ataque:#ff7a3c;
+    --c-conducao:#ffd23f;
+    --c-tom1:#4fc3f7;
+    --c-caixa:#ff3b4e;
+    --c-tom2:#b06bf2;
+    --c-surdo:#2ed6c9;
+    --c-bumbo:#ff5e3a;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none;}
+  html,body{height:100%;}
+  body{
+    margin:0; color:var(--text);
+    background:
+      radial-gradient(circle at 15% 15%, rgba(255,210,63,0.10), transparent 40%),
+      radial-gradient(circle at 85% 20%, rgba(255,59,78,0.14), transparent 45%),
+      radial-gradient(circle at 50% 90%, rgba(79,195,247,0.08), transparent 45%),
+      var(--bg);
+    font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+    display:flex; flex-direction:column; min-height:100vh;
+    overflow:hidden; touch-action:manipulation;
+  }
+  header{
+    position:relative;
+    display:flex; align-items:flex-end; justify-content:space-between;
+    padding:10px 14px; gap:10px;
+    min-height:92px;
+    background-image:linear-gradient(180deg, rgba(11,11,13,.15) 0%, rgba(11,11,13,.55) 70%, var(--bg) 100%), url("icons/banner.jpg");
+    background-size:cover; background-position:center 30%;
+    border-bottom:1px solid rgba(255,59,78,.25);
+  }
+  #title{
+    font-weight:800; font-size:0; letter-spacing:.2px;
+    display:flex; align-items:center; gap:8px;
+  }
+  #title img{display:none;}
+  #appName{
+    position:absolute; width:1px;height:1px; overflow:hidden; clip:rect(0,0,0,0);
+  }
+  #status{
+    font-size:12px; padding:5px 10px; border-radius:20px; background:var(--panel);
+    display:flex; align-items:center; gap:6px; color:var(--muted);
+  }
+  #status .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);}
+  #status.connected{color:var(--ok);}
+  #status.connected .dot{background:var(--ok);}
+  .btns{display:flex; gap:8px;}
+  button{
+    font-family:inherit; border:none; border-radius:10px; padding:9px 13px;
+    background:var(--panel2); color:var(--text); font-size:13px; font-weight:600;
+    cursor:pointer;
+  }
+  button:active{opacity:.75;}
+  button.primary{background:var(--accent); color:#fff;}
+  button.big{padding:11px 16px; font-size:14px; border-radius:14px;}
+
+  /* ---------- Barra de conexão Bluetooth ---------- */
+  #connectBar{
+    display:flex; flex-wrap:wrap; align-items:center; gap:10px;
+    padding:4px 14px 10px;
+  }
+  #connectTip{
+    flex-basis:100%; font-size:11px; color:var(--muted); line-height:1.4;
+    background:var(--panel); border-radius:10px; padding:8px 10px;
+  }
+  #connectBar.connected #connectTip{display:none;}
+  #connectBar.connected #connectBtn{display:none;}
+
+  /* ---------- Barra de treino de beat (modo Jogar) ---------- */
+  #trainer{
+    padding:0 12px 10px; display:flex; flex-direction:column; gap:6px;
+  }
+  #trainer.hidden{display:none;}
+  #trainerTop{display:flex; align-items:center; gap:8px;}
+  #trainer select{
+    font-family:inherit; font-size:12px; font-weight:600; color:var(--text);
+    background:var(--panel2); border:none; border-radius:10px; padding:7px 9px;
+  }
+  #playBtn{min-width:44px;}
+  #closeTrainerBtn{background:var(--panel2); padding:8px 12px;}
+  #beatWrap{
+    height:64px; background:var(--panel); border-radius:12px; overflow:hidden;
+    border:1px solid rgba(255,255,255,0.06); position:relative;
+  }
+  #beatCanvas{display:block; width:100%; height:100%;}
+  #bpmTag{font-size:11px; color:var(--muted); font-weight:700; min-width:48px; text-align:right;}
+
+  /* ---------- Kit (layout em cima do desenho da bateria) ---------- */
+  #padsOuter{
+    flex:1; display:flex; align-items:flex-start; justify-content:center; padding:4px 8px 10px;
+    min-height:0;
+  }
+  #pads{
+    position:relative;
+    background-image:url("icons/kit-bg.jpg");
+    background-size:100% 100%; background-repeat:no-repeat;
+    border-radius:14px; overflow:hidden;
+    box-shadow:0 6px 18px rgba(0,0,0,.4);
+  }
+  .pad{
+    --c:var(--panel2); --size:16%;
+    position:absolute; width:var(--size); aspect-ratio:1/1;
+    left:var(--x); top:var(--y); transform:translate(-50%,-50%);
+    border-radius:50%;
+    background:radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--c) 22%, transparent) 60%, transparent 100%);
+    display:flex; align-items:flex-end; justify-content:center;
+    border:3px solid color-mix(in srgb, var(--c) 75%, #000 10%);
+    box-shadow:0 0 0 2px rgba(0,0,0,.25) inset;
+    transition:transform .08s ease, box-shadow .08s ease, background .08s ease;
+  }
+  .pad .icon{display:none;}
+  .pad div.lbl{
+    font-weight:700; font-size:clamp(8px,1.6vmin,11px); line-height:1.1;
+    color:#fff; background:rgba(0,0,0,.6); padding:2px 6px; border-radius:7px;
+    transform:translateY(55%); white-space:nowrap;
+  }
+  .pad.hit{
+    transform:translate(-50%,-50%) scale(0.93);
+    background:radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--c) 55%, transparent) 65%, transparent 100%);
+    box-shadow:0 0 22px 6px var(--c), 0 0 0 2px rgba(0,0,0,.25) inset;
+  }
+  .pad.cue{ box-shadow:0 0 0 5px color-mix(in srgb, var(--c) 85%, #fff 15%), 0 0 0 2px rgba(0,0,0,.25) inset; }
+  .pad .note{position:absolute; top:3px; right:6px; font-size:8px; color:rgba(255,255,255,0.55); font-weight:600; text-shadow:0 1px 2px rgba(0,0,0,.6);}
+
+  #pad-prato_ataque   { --c:var(--c-ataque);   --size:25%; --x:20%; --y:32%; }
+  #pad-chimbal        { --c:var(--c-chimbal);  --size:19%; --x:12%; --y:58%; }
+  #pad-prato_conducao { --c:var(--c-conducao); --size:25%; --x:80%; --y:32%; }
+  #pad-tom1           { --c:var(--c-tom1);     --size:19%; --x:41%; --y:38%; }
+  #pad-tom2           { --c:var(--c-tom2);     --size:19%; --x:60%; --y:38%; }
+  #pad-caixa          { --c:var(--c-caixa);    --size:23%; --x:34%; --y:80%; }
+  #pad-surdo          { --c:var(--c-surdo);    --size:23%; --x:62%; --y:80%; }
+  #pad-bumbo          { --c:var(--c-bumbo);    --size:20%; --x:50%; --y:95%; }
+
+  .spark{
+    position:absolute; pointer-events:none; border-radius:50%;
+    background:radial-gradient(circle, #fff, var(--c) 60%, transparent 70%);
+    animation:sparkpop .5s ease-out forwards;
+  }
+  @keyframes sparkpop{
+    0%{ transform:translate(-50%,-50%) scale(0.2); opacity:1; }
+    100%{ transform:translate(-50%,-50%) scale(2.6); opacity:0; }
+  }
+
+  #overlay{
+    position:fixed; inset:0; background:rgba(0,0,0,0.6); display:none;
+    align-items:center; justify-content:center; z-index:50; padding:16px;
+  }
+  #overlay.open{display:flex;}
+  #settings{
+    background:var(--panel); border-radius:18px; padding:18px; width:100%; max-width:520px;
+    max-height:88vh; overflow:auto;
+  }
+  #settings h2{margin:0 0 4px; font-size:17px;}
+  #settings .sub{color:var(--muted); font-size:12px; margin-bottom:14px;}
+  .row{
+    display:flex; align-items:center; gap:10px; padding:10px 0;
+    border-bottom:1px solid rgba(255,255,255,0.06);
+  }
+  .row .label{flex:0 0 90px; font-size:13px; font-weight:600;}
+  .row input[type=range]{flex:1;}
+  .row input[type=number]{
+    width:56px; background:var(--panel2); border:none; color:var(--text);
+    border-radius:8px; padding:6px; font-size:13px;
+  }
+  .row .val{width:34px; text-align:right; font-size:12px; color:var(--muted);}
+  #settings .actions{display:flex; gap:10px; margin-top:16px;}
+  #settings .actions button{flex:1;}
+  #closeSettings{background:var(--panel2);}
+  #credits{font-size:11px; color:var(--muted); margin-top:14px; line-height:1.5;}
+</style>
+</head>
+<body>
+
+<header>
+  <div id="title">
+    <img src="icons/icon-192.png" alt="">
+    <span id="appName">Bateria da Eloah</span>
+  </div>
+  <div class="btns">
+    <button id="installBtn" style="display:none;">Instalar</button>
+    <button id="gameToggleBtn" class="primary big">🎮 Jogar</button>
+  </div>
+</header>
+
+<div id="connectBar">
+  <button id="connectBtn" class="primary big">📶 Conectar na bateria</button>
+  <div id="status"><span class="dot"></span><span id="statusText">desconectado</span></div>
+  <div id="connectTip">
+    Abra este endereço direto no <b>Chrome</b> (não dentro do app Claude) e pareie a placa no Bluetooth do Android antes de tocar em Conectar.
+  </div>
+</div>
+
+<div id="trainer" class="hidden">
+  <div id="trainerTop">
+    <select id="songSelect"></select>
+    <span id="bpmTag"></span>
+    <button id="playBtn" class="primary">▶</button>
+    <button id="closeTrainerBtn">✕</button>
+  </div>
+  <div id="beatWrap"><canvas id="beatCanvas"></canvas></div>
+</div>
+
+<div id="padsOuter"><div id="pads"></div></div>
+
+<div id="overlay">
+  <div id="settings">
+    <h2>Configurações</h2>
+    <div class="sub">Sensibilidade por pad e nota MIDI de cada um.</div>
+    <div id="padRows"></div>
+    <div class="row">
+      <div class="label">Nome do kit</div>
+      <input type="text" id="kitName" style="flex:1; background:var(--panel2); border:none; color:var(--text); border-radius:8px; padding:8px; font-size:13px;">
+    </div>
+    <div class="actions">
+      <button id="resetSettings">Restaurar padrão</button>
+      <button id="closeSettings" class="primary">Fechar</button>
+    </div>
+    <div id="credits">
+      Sons: kit "Pearl Master Studio" por enoe, licença Creative Commons Atribuição 3.0 (CC BY 3.0).
+    </div>
+  </div>
+</div>
+
+<script>
+// ---------- Configuração padrão dos pads ----------
+const DEFAULT_PADS = [
+  { id:"chimbal",        label:"Chimbal",            note:42, sound:"chimbal.wav",        sens:150, gain:1.0 },
+  { id:"prato_ataque",   label:"Prato Ataque",        note:49, sound:"prato_ataque.wav",   sens:150, gain:1.0 },
+  { id:"prato_conducao", label:"Prato Condução",      note:51, sound:"prato_conducao.wav", sens:150, gain:1.0 },
+  { id:"tom1",           label:"Tom 1",               note:50, sound:"tom1.wav",           sens:150, gain:1.0 },
+  { id:"caixa",          label:"Caixa",               note:38, sound:"caixa.wav",          sens:150, gain:1.0 },
+  { id:"tom2",           label:"Tom 2",               note:45, sound:"tom2.wav",           sens:150, gain:1.0 },
+  { id:"surdo",          label:"Surdo",               note:41, sound:"surdo.wav",          sens:150, gain:1.0 },
+  { id:"bumbo",          label:"Bumbo",               note:36, sound:"bumbo.wav",          sens:150, gain:1.0 },
+];
+
+const STORE_KEY = "bateria_esp32_config_v2";
+
+function loadConfig(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(!raw) return { kitName:"Bateria da Eloah", pads: JSON.parse(JSON.stringify(DEFAULT_PADS)) };
+    const parsed = JSON.parse(raw);
+    if(!parsed.pads || parsed.pads.length !== DEFAULT_PADS.length) throw new Error("bad");
+    return parsed;
+  }catch(e){
+    return { kitName:"Bateria da Eloah", pads: JSON.parse(JSON.stringify(DEFAULT_PADS)) };
+  }
+}
+function saveConfig(cfg){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(cfg)); }catch(e){}
+}
+
+let config = loadConfig();
+
+// ---------- Áudio ----------
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+const actx = new AudioCtx();
+const buffers = {};
+
+async function preloadSounds(){
+  await Promise.all(config.pads.map(async (p) => {
+    try{
+      const res = await fetch("sounds/" + p.sound);
+      const arr = await res.arrayBuffer();
+      buffers[p.id] = await actx.decodeAudioData(arr);
+    }catch(e){ console.warn("Falha ao carregar som", p.id, e); }
+  }));
+}
+
+function playPad(pad, velocity){
+  if(actx.state === "suspended") actx.resume();
+  const buf = buffers[pad.id];
+  if(!buf) return;
+  const src = actx.createBufferSource();
+  src.buffer = buf;
+  const gainNode = actx.createGain();
+  const v = Math.max(0, Math.min(1, velocity/127));
+  gainNode.gain.value = v * (pad.gain ?? 1.0);
+  src.connect(gainNode).connect(actx.destination);
+  src.start(0);
+}
+
+// ---------- UI dos pads ----------
+const padsEl = document.getElementById("pads");
+const padsOuterEl = document.getElementById("padsOuter");
+const PADS_RATIO = 730/266;
+function fitPads(){
+  const aw = padsOuterEl.clientWidth, ah = padsOuterEl.clientHeight;
+  if(aw < 10 || ah < 10) return;
+  let w = aw, h = w / PADS_RATIO;
+  if(h > ah){ h = ah; w = h * PADS_RATIO; }
+  padsEl.style.width = w + "px";
+  padsEl.style.height = h + "px";
+}
+window.addEventListener("resize", fitPads);
+window.addEventListener("orientationchange", () => setTimeout(fitPads, 150));
+function renderPads(){
+  padsEl.innerHTML = "";
+  config.pads.forEach((p) => {
+    const el = document.createElement("div");
+    el.className = "pad";
+    el.id = "pad-" + p.id;
+    el.innerHTML = `<div class="lbl">${p.label}</div><span class="note">#${p.note}</span>`;
+    el.addEventListener("pointerdown", (e) => {
+      flashPad(p.id, e);
+      playPad(p, 100);
+    });
+    padsEl.appendChild(el);
+  });
+}
+function flashPad(id, ev){
+  const el = document.getElementById("pad-" + id);
+  if(!el) return;
+  el.classList.add("hit");
+  setTimeout(() => el.classList.remove("hit"), 90);
+  spawnSpark(el, ev);
+}
+function spawnSpark(el, ev){
+  const rect = el.getBoundingClientRect();
+  const x = ev && ev.clientX ? ev.clientX - rect.left : rect.width/2;
+  const y = ev && ev.clientY ? ev.clientY - rect.top : rect.height/2;
+  const s = document.createElement("div");
+  s.className = "spark";
+  const size = Math.min(rect.width, rect.height) * 0.7;
+  s.style.width = size + "px";
+  s.style.height = size + "px";
+  s.style.left = x + "px";
+  s.style.top = y + "px";
+  el.appendChild(s);
+  s.addEventListener("animationend", () => s.remove());
+}
+
+// ---------- Treino de beat (padrões de ritmo simples, não são músicas com direitos autorais) ----------
+const STEPS_PER_PATTERN = 32; // 2 compassos de semicolcheia (16 por compasso)
+const SONGS = [
+  { name:"Treino Lento", bpm:60, steps:{
+      bumbo:  [0,16],
+      caixa:  [8,24],
+      chimbal:[0,8,16,24]
+  }},
+  { name:"Marcha Simples", bpm:80, steps:{
+      bumbo:  [0,8,16,24],
+      caixa:  [4,12,20,28],
+      chimbal:[0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,30]
+  }},
+  { name:"Rock Básico", bpm:100, steps:{
+      bumbo:  [0,6,8,14,16,22,24,30],
+      caixa:  [4,12,20,28],
+      chimbal:[0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,30]
+  }},
+  { name:"Samba Fácil", bpm:110, steps:{
+      bumbo:  [0,3,8,11,16,19,24,27],
+      caixa:  [6,14,22,30],
+      chimbal:[0,4,8,12,16,20,24,28]
+  }},
+];
+
+const songSelect = document.getElementById("songSelect");
+const playBtn = document.getElementById("playBtn");
+const bpmTag = document.getElementById("bpmTag");
+const beatCanvas = document.getElementById("beatCanvas");
+const beatCtx = beatCanvas.getContext("2d");
+const beatWrap = document.getElementById("beatWrap");
+
+SONGS.forEach((s, i) => {
+  const opt = document.createElement("option");
+  opt.value = i; opt.textContent = s.name;
+  songSelect.appendChild(opt);
+});
+
+let currentSongIdx = 0;
+let isPlaying = false;
+let currentStep = 0;
+let nextStepTime = 0;
+let schedulerTimer = null;
+let drawRAF = null;
+const scheduledNotes = []; // {time, padId}
+const LOOKAHEAD_MS = 25;
+const LEAD_S = 1.8; // quanto tempo antes a bolinha nasce do lado direito até chegar na linha
+const SCHEDULE_AHEAD_S = LEAD_S + 0.2; // precisa agendar as notas com a mesma folga, senão elas já nascem em cima da linha
+
+function resizeCanvas(){
+  const rect = beatWrap.getBoundingClientRect();
+  beatCanvas.width = Math.max(1, Math.floor(rect.width * devicePixelRatio));
+  beatCanvas.height = Math.max(1, Math.floor(rect.height * devicePixelRatio));
+}
+window.addEventListener("resize", resizeCanvas);
+
+function stepDuration(){
+  const bpm = SONGS[currentSongIdx].bpm;
+  return 60 / bpm / 4; // duração de uma semicolcheia
+}
+
+function scheduleStep(step, time){
+  const song = SONGS[currentSongIdx];
+  Object.keys(song.steps).forEach((padId) => {
+    if(song.steps[padId].includes(step)){
+      scheduledNotes.push({ time, padId, played:false });
+    }
+  });
+}
+
+function scheduler(){
+  const now = actx.currentTime;
+  while(nextStepTime < now + SCHEDULE_AHEAD_S){
+    scheduleStep(currentStep, nextStepTime);
+    nextStepTime += stepDuration();
+    currentStep = (currentStep + 1) % STEPS_PER_PATTERN;
+  }
+}
+
+function showTarget(id){
+  const el = document.getElementById("pad-" + id);
+  if(!el) return;
+  el.classList.add("cue");
+  setTimeout(() => el.classList.remove("cue"), 180);
+}
+
+function triggerDueNotes(){
+  // Só mostra visualmente onde e quando tocar — nenhum som toca sozinho aqui.
+  // O som só sai quando a própria Eloah bate no pad (pointerdown) ou a placa manda MIDI.
+  const now = actx.currentTime;
+  scheduledNotes.forEach((n) => {
+    if(!n.played && n.time <= now){
+      n.played = true;
+      showTarget(n.padId);
+    }
+  });
+  while(scheduledNotes.length && scheduledNotes[0].played && scheduledNotes[0].time < now - 1){
+    scheduledNotes.shift();
+  }
+}
+
+const LANE_PADS = ["chimbal","caixa","bumbo","tom1","tom2","surdo","prato_ataque","prato_conducao"];
+function laneColor(padId){
+  const map = { chimbal:"--c-chimbal", prato_ataque:"--c-ataque", prato_conducao:"--c-conducao",
+    tom1:"--c-tom1", tom2:"--c-tom2", caixa:"--c-caixa", surdo:"--c-surdo", bumbo:"--c-bumbo" };
+  return getComputedStyle(document.documentElement).getPropertyValue(map[padId] || "--accent").trim();
+}
+
+function drawBeat(){
+  triggerDueNotes();
+  const w = beatCanvas.width, h = beatCanvas.height;
+  beatCtx.clearRect(0,0,w,h);
+  const hitX = w * 0.12;
+  // linha de referência
+  beatCtx.fillStyle = "rgba(255,255,255,0.15)";
+  beatCtx.fillRect(hitX-1, 0, 2, h);
+
+  const song = SONGS[currentSongIdx];
+  const activeLanes = LANE_PADS.filter((id) => song.steps[id]);
+  const laneH = h / Math.max(1, activeLanes.length);
+  const now = actx.currentTime;
+  const pxPerSec = (w - hitX) / LEAD_S;
+
+  scheduledNotes.forEach((n) => {
+    const laneIdx = activeLanes.indexOf(n.padId);
+    if(laneIdx === -1) return;
+    const dt = n.time - now;
+    const x = hitX + dt * pxPerSec;
+    if(x < -20 || x > w+20) return;
+    const y = laneH*laneIdx + laneH/2;
+    beatCtx.beginPath();
+    beatCtx.fillStyle = laneColor(n.padId) || "#e2241c";
+    beatCtx.arc(x, y, Math.min(laneH*0.32, w*0.018), 0, Math.PI*2);
+    beatCtx.fill();
+  });
+
+  drawRAF = requestAnimationFrame(drawBeat);
+}
+
+function startTrainer(){
+  if(isPlaying) return;
+  if(actx.state === "suspended") actx.resume();
+  isPlaying = true;
+  playBtn.textContent = "⏸";
+  currentStep = 0;
+  nextStepTime = actx.currentTime + 0.1;
+  scheduledNotes.length = 0;
+  schedulerTimer = setInterval(scheduler, LOOKAHEAD_MS);
+  drawRAF = requestAnimationFrame(drawBeat);
+}
+function stopTrainer(){
+  isPlaying = false;
+  playBtn.textContent = "▶";
+  clearInterval(schedulerTimer);
+  if(drawRAF) cancelAnimationFrame(drawRAF);
+  scheduledNotes.length = 0;
+  const w = beatCanvas.width, h = beatCanvas.height;
+  beatCtx.clearRect(0,0,w,h);
+}
+playBtn.addEventListener("click", () => { isPlaying ? stopTrainer() : startTrainer(); });
+songSelect.addEventListener("change", () => {
+  currentSongIdx = +songSelect.value;
+  bpmTag.textContent = SONGS[currentSongIdx].bpm + " bpm";
+  if(isPlaying){ stopTrainer(); startTrainer(); }
+});
+bpmTag.textContent = SONGS[0].bpm + " bpm";
+window.addEventListener("load", resizeCanvas);
+setTimeout(resizeCanvas, 50);
+
+// ---------- Modo Jogar (mostra/esconde a barra de treino) ----------
+const trainerEl = document.getElementById("trainer");
+const gameToggleBtn = document.getElementById("gameToggleBtn");
+const closeTrainerBtn = document.getElementById("closeTrainerBtn");
+
+function openTrainer(){
+  trainerEl.classList.remove("hidden");
+  resizeCanvas();
+  gameToggleBtn.style.display = "none";
+  requestAnimationFrame(fitPads);
+}
+function closeTrainer(){
+  stopTrainer();
+  trainerEl.classList.add("hidden");
+  gameToggleBtn.style.display = "inline-flex";
+  requestAnimationFrame(fitPads);
+}
+gameToggleBtn.addEventListener("click", openTrainer);
+closeTrainerBtn.addEventListener("click", closeTrainer);
+
+// ---------- Web MIDI (Bluetooth MIDI) ----------
+const statusEl = document.getElementById("status");
+const statusText = document.getElementById("statusText");
+const connectBtn = document.getElementById("connectBtn");
+const connectBarEl = document.getElementById("connectBar");
+
+function setConnected(isConnected, label){
+  statusEl.classList.toggle("connected", isConnected);
+  connectBarEl.classList.toggle("connected", isConnected);
+  statusText.textContent = label || (isConnected ? "conectado" : "desconectado");
+}
+
+function handleMIDIMessage(ev){
+  const [status, note, velocity] = ev.data;
+  const command = status & 0xf0;
+  if(command !== 0x90 || velocity === 0) return; // só nota ligada com força > 0
+  const pad = config.pads.find((p) => p.note === note);
+  if(!pad) return;
+  flashPad(pad.id);
+  playPad(pad, velocity);
+}
+
+function wireInput(input){
+  input.onmidimessage = handleMIDIMessage;
+}
+
+const connectTipEl = document.getElementById("connectTip");
+function setTip(msg){ connectTipEl.innerHTML = msg; }
+
+async function connectMIDI(){
+  connectBtn.textContent = "📶 Procurando...";
+  if(!navigator.requestMIDIAccess){
+    setTip("Esse navegador não suporta Bluetooth MIDI. Abra este link direto no <b>Chrome</b> (não dentro do app Claude, nem no Safari do iPhone).");
+    connectBtn.textContent = "📶 Conectar na bateria";
+    return;
+  }
+  try{
+    const access = await navigator.requestMIDIAccess({ sysex:false });
+    const inputs = Array.from(access.inputs.values());
+    if(inputs.length === 0){
+      setConnected(false, "nenhum dispositivo encontrado");
+      setTip("Não achei a placa. Confere: 1) ela está ligada e piscando 2) já foi pareada no Bluetooth do Android (não precisa do MIDI BLE Connect) 3) toque em Conectar de novo.");
+      connectBtn.textContent = "📶 Conectar na bateria";
+      return;
+    }
+    inputs.forEach(wireInput);
+    setConnected(true, inputs.map((i) => i.name).join(", "));
+    access.onstatechange = () => {
+      const current = Array.from(access.inputs.values());
+      if(current.length === 0){ setConnected(false); return; }
+      current.forEach(wireInput);
+      setConnected(true, current.map((i) => i.name).join(", "));
+    };
+  }catch(err){
+    console.error(err);
+    setConnected(false, "erro ao acessar MIDI (" + (err.name || "erro") + ")");
+    setTip(
+      "Não consegui acessar o Bluetooth MIDI (" + (err.name || err.message || "erro") + "). Tenta nessa ordem: " +
+      "1) Se a placa já estiver pareada no Bluetooth do Android (em Configurações), toque em \"Esquecer\"/desparear ela lá — o Chrome conecta sozinho, não precisa parear antes. " +
+      "2) Confere se o Chrome tem permissão de \"Dispositivos próximos\"/Bluetooth em Configurações &gt; Apps &gt; Chrome &gt; Permissões. " +
+      "3) Confirma que abriu esse link direto no Chrome (não dentro do app Claude). " +
+      "4) Toque em Conectar de novo com a placa ligada e piscando."
+    );
+    connectBtn.textContent = "📶 Conectar na bateria";
+  }
+}
+connectBtn.addEventListener("click", connectMIDI);
+
+// ---------- Configurações (acesso escondido: pressionar e segurar o título por 3s) ----------
+const overlay = document.getElementById("overlay");
+const padRows = document.getElementById("padRows");
+const kitNameInput = document.getElementById("kitName");
+
+function openSettings(){
+  renderSettingsRows();
+  kitNameInput.value = config.kitName || "Bateria da Eloah";
+  overlay.classList.add("open");
+}
+function closeSettingsFn(){ overlay.classList.remove("open"); }
+
+function renderSettingsRows(){
+  padRows.innerHTML = "";
+  config.pads.forEach((p, idx) => {
+    const row = document.createElement("div");
+    row.className = "row";
+    row.innerHTML = `
+      <div class="label">${p.label}</div>
+      <input type="range" min="20" max="1200" step="10" value="${p.sens}" data-idx="${idx}" data-field="sens">
+      <span class="val" id="sensVal-${idx}">${p.sens}</span>
+      <input type="number" min="1" max="127" value="${p.note}" data-idx="${idx}" data-field="note" title="nota MIDI">
+    `;
+    padRows.appendChild(row);
+  });
+  padRows.querySelectorAll("input[data-field=sens]").forEach((inp) => {
+    inp.addEventListener("input", (e) => {
+      const idx = +e.target.dataset.idx;
+      config.pads[idx].sens = +e.target.value;
+      document.getElementById("sensVal-" + idx).textContent = e.target.value;
+      saveConfig(config);
+    });
+  });
+  padRows.querySelectorAll("input[data-field=note]").forEach((inp) => {
+    inp.addEventListener("change", (e) => {
+      const idx = +e.target.dataset.idx;
+      config.pads[idx].note = +e.target.value;
+      saveConfig(config);
+      renderPads();
+    });
+  });
+}
+
+let pressTimer = null;
+const titleEl = document.getElementById("title");
+function startPress(){ pressTimer = setTimeout(openSettings, 3000); }
+function cancelPress(){ if(pressTimer) clearTimeout(pressTimer); }
+titleEl.addEventListener("pointerdown", startPress);
+titleEl.addEventListener("pointerup", cancelPress);
+titleEl.addEventListener("pointerleave", cancelPress);
+titleEl.addEventListener("pointercancel", cancelPress);
+
+document.getElementById("closeSettings").addEventListener("click", closeSettingsFn);
+document.getElementById("resetSettings").addEventListener("click", () => {
+  if(!confirm("Restaurar as configurações de sensibilidade e notas para o padrão?")) return;
+  config = { kitName:"Bateria da Eloah", pads: JSON.parse(JSON.stringify(DEFAULT_PADS)) };
+  saveConfig(config);
+  renderSettingsRows();
+  renderPads();
+  kitNameInput.value = config.kitName;
+});
+kitNameInput.addEventListener("change", () => {
+  config.kitName = kitNameInput.value || "Bateria da Eloah";
+  document.getElementById("appName").textContent = config.kitName;
+  saveConfig(config);
+});
+
+// ---------- Instalação do PWA ----------
+let deferredPrompt;
+const installBtn = document.getElementById("installBtn");
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  installBtn.style.display = "inline-block";
+});
+installBtn.addEventListener("click", async () => {
+  if(!deferredPrompt) return;
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  installBtn.style.display = "none";
+});
+
+// ---------- Service worker ----------
+if("serviceWorker" in navigator){
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch((e) => console.warn("SW falhou", e));
+  });
+}
+
+// ---------- Início ----------
+document.getElementById("appName").textContent = config.kitName || "Bateria da Eloah";
+renderPads();
+preloadSounds();
+fitPads();
+requestAnimationFrame(fitPads);
+</script>
+</body>
+</html>
